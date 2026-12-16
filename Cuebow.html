@@ -1,0 +1,1548 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+  <title>Cuebow • Subtitle sync</title>
+  <style>:root {
+  color-scheme: dark;
+  --bg: #101115;
+  --card: #1a1c22;
+  --ink: #f3f4f8;
+  --sub: #abb0bf;
+  --edge: #32353f;
+  --accent: #9df1cc;
+  --purple: #b9a8fc;
+  --text: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --digits: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 15px/1.45 var(--text);
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p { margin: 0 }
+body { overflow-wrap: anywhere }
+body:has(dialog[open]) { overflow: hidden }
+strong { color: var(--ink); font-weight: 600 }
+button, select, input { color: inherit; font: inherit; min-width: 0; border: none; background: none; padding: 0 }
+button, select { cursor: pointer }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; padding: 0 14px; border-radius: 9px;
+  font-size: 14px; font-weight: 560; white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+button:disabled { opacity: .45; cursor: not-allowed }
+button:hover:not(:disabled), select:hover { background: #323640; color: white }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.icons { position: absolute }
+.icon, .brand { flex: none; width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; fill: none }
+.spacer { flex: 1 }
+.flat { color: var(--sub); padding: 0 9px }
+.secondary { background: #262931; border: 1px solid #3f444e }
+.primary { background: var(--accent); color: #13291f; font-weight: 650 }
+.primary:hover:not(:disabled) { background: #b8ffdf; color: #11231b }
+.square { padding: 0; min-width: 36px; color: var(--sub) }
+.shell { width: min(1256px, 100% - 80px); margin-inline: auto }
+header { border-bottom: 1px solid #282a31; background: #15161b }
+.head, .topline, .controls, .titleline, .pages, footer, .confirmation { display: flex; align-items: center; gap: 10px }
+.head { min-height: 75px }
+h1, h2 { display: flex; align-items: center; gap: 10px; line-height: 1.25 }
+h1 { font-size: 26px; font-weight: 720; letter-spacing: -1.1px }
+.brand { width: 39px; height: 34px; stroke-width: 5.4 }
+.tagline { margin-left: 8px; padding-left: 17px; border-left: 1px solid #393d47; color: var(--sub); font-size: 14px }
+#guide { margin-right: 5px }
+h2 { font-size: 18px; font-weight: 620; letter-spacing: -.4px }
+.topline { min-height: 74px; gap: 12px }
+.topline h2 { font-size: 16px; min-width: 0; letter-spacing: -.15px }
+.topline h2 .icon { width: 21px; height: 21px; color: var(--sub) }
+#name, #mediaLabel, .words, .row > span, .choice > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0 }
+#demoBadge { color: var(--purple); background: #302943; padding: 3px 9px; font-size: 12px; font-weight: 600; border-radius: 7px }
+#fileCount { color: var(--sub); font-size: 13px; white-space: nowrap }
+#media { margin-right: -7px; flex-shrink: 0; max-width: 38% }
+#media .icon { color: var(--accent) }
+.split { display: grid; grid-template-columns: minmax(0, 1.97fr) minmax(365px, 1fr); gap: 18px }
+.card { background: var(--card); border: 1px solid #2d3038; border-radius: 17px; min-width: 0 }
+.viewer { display: flex; flex-direction: column; overflow: hidden }
+.frame {
+  position: relative; display: grid; place-items: center;
+  background: #08090b; flex: auto; aspect-ratio: 2; min-height: 0; overflow: hidden;
+  container-type: inline-size;
+}
+#landscape, #player { position: absolute; width: 100%; height: 100%; object-fit: contain }
+#landscape { object-fit: cover }
+#empty { text-align: center; color: var(--sub); padding: 14px; max-width: 100%; transform: translateY(-12%) }
+#emptyTitle { font-size: 14px; margin-bottom: 10px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+#caption {
+  position: absolute; bottom: 9.5%; max-height: 75%; max-width: 92%; overflow: auto; padding: .19em .5em .24em;
+  border-radius: 5px; background: #08080ba8; color: #fff; font-size: clamp(16px, 3.42cqw, 30px);
+  font-weight: 580; line-height: 1.28; text-align: center; letter-spacing: -.35px; text-shadow: 0 1px 2px #000;
+  white-space: pre-line;
+}
+#caption:empty { display: none }
+.deck { padding: 10px 18px 15px; flex: none }
+input[type=range] { display: block; margin: 0; width: 100%; cursor: pointer; touch-action: pan-y }
+#scrub {
+  appearance: none; height: 22px;
+  background: linear-gradient(90deg, var(--accent) var(--filled), #434750 var(--filled)) left center / 100% 4px no-repeat;
+}
+#scrub::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px #13161b }
+#scrub::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 2px solid #13161b }
+.controls { gap: 13px; margin-top: 6px }
+#play { color: var(--ink); margin-left: -5px }
+#play .icon { width: 24px; height: 24px }
+.clock { font: 14px var(--digits); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 9px }
+.duration { color: var(--sub) }
+#speed { font-size: 13px; color: #d4d6de; height: 33px; background-color: var(--card); border-radius: 6px; padding-inline: 5px }
+.seg { display: flex; background: #101216; padding: 4px; border-radius: 10px; gap: 3px }
+.seg button { flex: 1; color: var(--sub); border-radius: 7px; min-height: 30px; padding: 0 13px; font-size: 13px }
+.seg button[aria-pressed=true] { background: #343742; color: white; box-shadow: 0 2px 4px #08090b59 }
+#synced[aria-pressed=true] { background: #244237; color: var(--accent) }
+#original[aria-pressed=true] { background: #38304e; color: #d3c5ff }
+.settings { padding: 17px 20px 19px; display: flex; flex-direction: column; gap: 14px }
+.titleline { min-height: 31px }
+#reset { min-height: 30px; margin-right: -8px; font-size: 13px }
+#reset .icon { width: 16px; height: 16px }
+.mode button { min-height: 32px; font-size: 14px }
+#points { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly }
+.point { display: flex; flex-direction: column; gap: 13px; padding: 8px 0 11px }
+.point + .point { border-top: 1px solid var(--edge); padding-top: 18px; margin-top: 8px }
+.choose { justify-content: flex-start; padding: 4px; gap: 11px; text-align: left; margin-inline: -4px }
+.letter { display: grid; place-content: center; width: 33px; height: 33px; border-radius: 9px; flex: none; font-weight: 650; font-size: 15px; color: var(--purple); background: #342d4a }
+#pointB .letter { color: var(--accent); background: #213e35 }
+.copy { display: grid; gap: 3px; min-width: 0; flex: auto }
+.words { font-size: 15px; font-weight: 560; letter-spacing: -.12px }
+.copy span + span { font: 12px var(--digits); color: var(--sub) }
+.choose .icon { color: var(--sub) }
+.when, .stepper { display: flex; gap: 8px; align-items: center }
+.stepper { gap: 0; min-width: 0; flex: 1; border: 1px solid #3e424e; background: #13151a; border-radius: 9px; padding: 2px }
+.stepper input { flex: auto; width: 100%; line-height: 32px; text-align: center; font: 15px var(--digits); font-weight: 550; color: var(--ink) }
+.stepper:focus-within { border-color: var(--accent) }
+.stepper:has(input[aria-invalid=true]) { border-color: #ffac88 }
+.stepper button { padding: 0; min-width: 34px; min-height: 34px; color: #bec3d1; border-radius: 6px }
+.stepper .icon, .pin .icon { width: 16px; height: 16px }
+.pin { min-height: 40px; padding: 0 11px; font-size: 13px; color: #e1e3ec; background: #292d36; gap: 6px }
+.summary, #shiftHint { font-size: 13px; color: var(--sub) }
+.summary { padding-top: 14px; border-top: 1px solid var(--edge) }
+#shiftHint { margin: auto 0; padding-bottom: 16px; line-height: 1.6 }
+#alert, #message { background: #3c2b26; border: 1px solid #624333; color: #ffcdac; border-radius: 10px; margin-top: 15px; padding: 11px 17px; font-size: 14px }
+#message { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+#message button { min-height: 30px }
+.map, .list { padding: 19px 23px; margin-top: 18px }
+.map .titleline { gap: 16px }
+#delta, #factor { font: 13px var(--digits); color: #d5d9e4; font-variant-numeric: tabular-nums }
+#delta { color: var(--accent); padding-left: 16px; border-left: 1px solid #393e48 }
+#factor { color: var(--sub) }
+.tracks { display: flex; margin: 9px 2px 0 0; gap: 12px }
+#legend { width: 68px; flex: none; font-size: 13px; font-weight: 570; padding-top: 25px }
+.before { color: var(--purple); margin-bottom: 31px }
+.after { color: var(--accent) }
+#ribbon { flex: 1; min-width: 0; position: relative; height: 111px }
+#chart { display: block; height: 100%; width: 100% }
+#mapScrub { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: crosshair }
+#ribbon:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px }
+#needle { position: absolute; width: 2px; bottom: 5px; top: 15px; border-radius: 3px; background: #f3f5ff; box-shadow: 0 0 4px #0006; transform: translateX(-1px) }
+#needle::before { content:""; display: block; margin: -2px -4px 0; width: 10px; height: 10px; clip-path: polygon(0 0,100% 0,100% 57%,50% 100%,0 57%); background: #f3f5ff }
+.list { padding-bottom: 12px }
+.find { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 11px; background: #13151a; color: var(--sub); border: 1px solid #373b46; border-radius: 9px }
+.find input { width: 100%; height: 37px; font-size: 14px; color: var(--ink) }
+.find input::placeholder { color: var(--sub) }
+.find:focus-within { border-color: var(--accent) }
+.find input:focus { outline: none }
+.list .find { max-width: 48%; width: 230px }
+.labels, .row { display: grid; grid-template-columns: 5% minmax(0,1fr) 17% 17% 13%; gap: 9px; padding: 0 10px; text-align: left; align-items: center; width: 100% }
+.labels { margin-top: 14px; min-height: 37px; font-size: 12px; color: var(--sub) }
+.labels span:last-child, .row span:last-child { text-align: right }
+.row { border-radius: 6px; min-height: 43px; border-top: 1px solid #2e313b; font: 13px var(--digits); font-weight: 400; color: var(--sub) }
+.row span:nth-child(2), .choice span:nth-child(2) { font: 14px var(--text); color: #e4e6ef; unicode-bidi: plaintext }
+.row span:nth-child(3) { color: #c8bff4 }
+.row span:nth-child(4) { color: #aaedd1 }
+.row[aria-current=true] { background: #263530; color: #c9e6d9 }
+.pages { color: var(--sub); font-size: 13px; padding-top: 10px; border-top: 1px solid var(--edge); gap: 4px }
+.pages .flat { font-size: 13px }
+.noresults { color: var(--sub); padding: 18px 0 }
+footer { justify-content: space-between; min-height: 78px; color: var(--sub); font-size: 13px }
+footer span { display: flex; align-items: center; gap: 7px }
+footer .flat { font-size: 13px; margin-right: -7px }
+dialog { background: var(--card); border: 1px solid #454957; color: var(--ink); border-radius: 17px; padding: 24px; width: min(540px, 100% - 24px); max-height: 92dvh; box-shadow: 0 20px 70px #0006 }
+dialog::backdrop { background: #06070ccd }
+dialog h2 { font-size: 20px }
+dialog p, li { color: #c1c5d1; font-size: 14px; line-height: 1.62; margin: 12px 0 }
+dialog p:last-child { margin-bottom: 0 }
+dialog ol { padding-left: 24px }
+dialog .dismiss { margin-right: -8px }
+.confirmation { margin-top: 24px; justify-content: flex-end }
+#choices { margin: 12px 0; max-height: 46dvh; overflow: auto }
+.choice { display: grid; grid-template-columns: 41px minmax(0,1fr) 103px; text-align: left; width: 100%; border-radius: 6px; padding-inline: 7px; min-height: 43px; font: 12px var(--digits); color: var(--sub) }
+.choice span:last-child { text-align: right }
+.choice[aria-pressed=true] { background: #2b3836; color: var(--accent) }
+#drop { display: grid; place-items: center; position: fixed; inset: 10px; background: #142d26ef; border: 2px dashed var(--accent); color: var(--accent); font-size: clamp(18px,3vw,30px); font-weight: 600; border-radius: 14px; pointer-events: none }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94vw; padding: 12px 19px; border-radius: 11px; background: #dbf4eb; color: #1b2a24; box-shadow: 0 3px 24px #0004; font-weight: 570; font-size: 14px }
+@media (max-width: 1110px) {
+  .shell { width: calc(100% - 48px) }
+  .split { gap: 14px }
+  .settings { padding: 15px; gap: 10px }
+  .deck { padding: 9px 12px 12px }
+  .controls, .clock { gap: 7px }
+  .clock { font-size: 13px }
+  .compare button { padding: 0 10px }
+  .point { gap: 8px }
+  .point + .point { padding-top: 12px; margin-top: 3px }
+  .frame { aspect-ratio: auto }
+  #landscape { object-fit: cover }
+  .labels, .row { grid-template-columns: 6% minmax(0,1fr) 119px 119px 103px }
+}
+@media (max-width: 965px) {
+  .shell { width: calc(100% - 36px) }
+  .duration { display: none }
+  .split { grid-template-columns: minmax(0,1fr) 348px }
+  .stepper input { font-size: 13px }
+  #landscape { object-fit: cover; object-position: 61% center }
+}
+@media (max-width: 821px) {
+  .split { grid-template-columns: 1fr }
+  .frame { aspect-ratio: 2 }
+  .duration { display: inline }
+  .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 17px }
+  .settings .titleline { grid-area: 1/1 }
+  .settings .mode { grid-area: 1/2 }
+  #points, .summary { grid-column: 1/-1 }
+  #points { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
+  .point { padding: 0; min-width: 0 }
+  .point + .point { border-top: 0; border-left: 1px solid var(--edge); margin-top: 0; padding: 0 0 0 15px }
+  .settings:has(#pointB[hidden]) #points { grid-column: 1 }
+  .settings:has(#pointB[hidden]) #points { display: flex }
+  #shiftHint { padding: 7px 0 }
+  .tagline { display: none }
+  .map, .list { padding: 15px; margin-top: 14px }
+  .row, .labels { grid-template-columns: 7% minmax(0,1fr) 111px 111px; gap: 6px; padding-inline: 4px; font-size: 12px }
+  .row span:last-child, .labels span:last-child { display: none }
+}
+@media (max-width: 729px) {
+  .head { gap: 6px; min-height: 60px }
+  h1 { font-size: 22px; gap: 7px }
+  .brand { width: 32px }
+  #guide { margin: 0; padding: 0; width: 35px }
+  #guide span, .desktop, .duration { display: none }
+  .head .primary, .head .secondary { padding: 0 10px; gap: 5px; font-size: 13px }
+  .settings { display: flex; gap: 10px }
+  #points { display: flex; gap: 12px }
+  .point + .point { padding: 11px 0 0; border-top: 1px solid var(--edge); border-left: 0 }
+  .summary { padding-top: 10px }
+  .topline { min-height: 60px; gap: 8px }
+  .topline h2 { font-size: 14px; gap: 7px }
+  .topline h2 .icon { width: 18px; height: 18px }
+  #media { padding: 0 4px; font-size: 13px; gap: 6px; margin-right: 0 }
+  #factor { display: none }
+  .map .titleline { gap: 12px }
+  #delta { padding-left: 12px; font-size: 12px }
+  #legend { font-size: 12px; width: 52px }
+  .tracks { gap: 8px }
+  .deck { padding: 3px 10px 8px }
+  .controls { gap: 4px; margin-top: 0 }
+  #play { min-width: 33px }
+  #speed { padding: 0; width: 52px; font-size: 12px }
+  .compare button { padding: 0 7px; font-size: 12px }
+  .clock { font-size: 12px }
+  h2 { font-size: 17px }
+  .list .find { max-width: 55% }
+  .row, .labels { grid-template-columns: minmax(0,1fr) 103px }
+  .row span:first-child, .labels span:first-child, .row span:nth-child(3), .labels span:nth-child(3) { display: none }
+  .row span:nth-child(4), .labels span:nth-child(4) { text-align: right }
+  .row span:nth-child(2) { font-size: 13px }
+  dialog { padding: 15px }
+  .choice { grid-template-columns: 30px minmax(0,1fr) 97px; padding-inline: 3px }
+}
+@media (max-width: 535px) {
+  .shell { width: calc(100% - 24px) }
+  #fileCount { display: none }
+  #media { max-width: 37% }
+  .settings, .map, .list { padding: 12px }
+  #mediaBlank { font-size: 13px; min-height: 34px }
+  .seg.compare { gap: 1px; padding: 3px }
+  .stepper button { min-width: 30px }
+  .stepper input { font-size: 14px }
+  .pin { padding: 0 9px }
+  .controls { gap: 3px }
+  .pages .flat, .pages { font-size: 12px }
+  .pages .square { min-width: 32px }
+  #delta { font-size: 11px; padding-left: 8px }
+  .map .titleline { gap: 8px }
+}
+@media (max-width: 390px) {
+  h1 { font-size: 20px; gap: 4px }
+  .brand { width: 27px }
+  .head .primary, .head .secondary { padding: 0 8px; font-size: 12px }
+  .head .primary .icon, .head .secondary .icon { display: none }
+  .compare button { padding: 0 5px; font-size: 11px }
+  #speed { width: 42px; font-size: 11px }
+  #play { min-width: 29px }
+  #play .icon { width: 19px }
+  .pin { padding: 0 7px; font-size: 12px }
+  .pin .icon, .pages .flat .icon { display: none }
+  .stepper input { font-size: 13px }
+  .stepper button { min-width: 24px }
+  .map h2 { font-size: 15px }
+  .map .titleline { flex-wrap: wrap }
+  .map .spacer { display: none }
+  .summary { font-size: 12px }
+  #emptyTitle { font-size: 12px }
+  #empty { padding: 3px }
+  .pages { gap: 0 }
+  footer, footer .flat { font-size: 12px }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
+    <defs>
+      <symbol id="icon-open" viewBox="0 0 24 24"><path d="M3 17V6a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v2M3 18l2.5-7H22l-2.5 8H4Z"/></symbol>
+      <symbol id="icon-down" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+      <symbol id="icon-book" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.4 12 13.2 12 14m0 3h.01"/></symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24"><path d="M6 4.7v14.6q0 1 1 .5l12-7.3q1-.5 0-1L7 4.2q-1-.5-1 .5Z" fill="currentColor"/></symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="4"/></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+      <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+      <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M7 3h10v7l-5 5-5-5zM12 15v6M3 19h5M16 19h5"/></symbol>
+      <symbol id="icon-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5m-2-6h6M3 4v6"/></symbol>
+      <symbol id="icon-movie" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="13" height="13" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+      <symbol id="icon-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+      <symbol id="icon-cc" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h3m4 0h5M6 16h8m3 0h1"/></symbol>
+      <symbol id="icon-offline" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+      <symbol id="icon-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+      <symbol id="icon-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    </defs>
+  </svg>
+  <input hidden type="file" id="subtitleFile" accept=".srt,.vtt,text/vtt,application/x-subrip">
+  <input hidden type="file" id="mediaFile" accept="audio/*,video/*,.mkv,.m4v">
+  <header>
+    <div class="shell head">
+      <h1><svg class="brand" viewBox="0 0 42 36" aria-hidden="true">
+        <path d="M4 15Q9 4 17 15L25 24Q32 32 38 21" stroke="#a1f4cf"/>
+        <path d="M4 23Q9 34 17 23L25 13Q32 4 38 15" stroke="#b1a1fc"/>
+      </svg>Cuebow</h1>
+      <span class="tagline">Subtitle sync</span>
+      <span class="spacer"></span>
+      <button id="guide" class="flat" aria-label="How to use Cuebow"><svg class="icon" aria-hidden="true"><use href="#icon-book"/></svg><span>Guide</span></button>
+      <button id="load" class="secondary"><svg class="icon" aria-hidden="true"><use href="#icon-open"/></svg><span>Open<span class="desktop"> subtitles</span></span></button>
+      <button id="download" class="primary"><svg class="icon" aria-hidden="true"><use href="#icon-down"/></svg><span>Save <span id="format">SRT</span></span></button>
+    </div>
+  </header>
+  <main class="shell">
+    <div id="message" role="alert" hidden></div>
+    <div class="topline">
+      <h2><svg class="icon" aria-hidden="true"><use href="#icon-cc"/></svg><span id="name"></span></h2>
+      <span id="demoBadge">Demo</span>
+      <span id="fileCount"></span>
+      <span class="spacer"></span>
+      <button id="media" class="flat"><svg class="icon" aria-hidden="true"><use href="#icon-movie"/></svg><span id="mediaLabel">Add video</span></button>
+      <button id="detach" class="square" title="Remove media" aria-label="Remove media" hidden><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
+    <div class="split">
+      <section aria-label="Media preview" class="card viewer">
+        <div class="frame" id="frame">
+          <canvas id="landscape" width="1440" height="720" aria-hidden="true"></canvas>
+          <video hidden playsinline preload="metadata" id="player" aria-label="Local video or audio"></video>
+          <div hidden id="empty">
+            <div id="emptyTitle"></div>
+            <button id="mediaBlank" class="secondary"><svg class="icon" aria-hidden="true"><use href="#icon-movie"/></svg>Open local video or audio</button>
+          </div>
+          <div id="caption" dir="auto"></div>
+        </div>
+        <div class="deck">
+          <input type="range" min="0" max="32000" value="15600" step="1" id="scrub" aria-label="Playhead">
+          <div class="controls">
+            <button id="play" class="square" aria-label="Play" title="Play or pause (Space)"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg></button>
+            <div class="clock"><span id="now">00:15.600</span><span class="duration" id="total"></span></div>
+            <div class="spacer"></div>
+            <select id="speed" aria-label="Playback speed" title="Playback speed">
+              <option value=".5">0.5×</option><option value=".75">0.75×</option>
+              <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+            </select>
+            <div class="seg compare" role="group" aria-label="Preview timing">
+              <button id="original" aria-pressed="false">Original</button><button id="synced" aria-pressed="true">Synced</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="editor" aria-labelledby="pinTitle" class="card settings">
+        <div class="titleline">
+          <h2 id="pinTitle">Sync points</h2>
+          <span class="spacer"></span>
+          <button id="reset" class="flat" title="Reset timing to the original file"><svg class="icon" aria-hidden="true"><use href="#icon-reset"/></svg>Reset</button>
+        </div>
+        <div class="seg mode" role="group" aria-label="Correction model">
+          <button id="shift" aria-pressed="false">Shift only</button>
+          <button id="drift" aria-pressed="true">Fix drift</button>
+        </div>
+        <div id="points"><div class="point" id="pointA">
+  <button class="choose" id="chooseA" aria-haspopup="dialog">
+    <span class="letter">A</span><span class="copy"><span class="words" id="wordsA" dir="auto"></span><span id="sourceA"></span></span><svg class="icon" aria-hidden="true"><use href="#icon-chev"/></svg>
+  </button>
+  <div class="when">
+    <div class="stepper">
+      <button id="lessA" aria-label="Move A 0.1 seconds earlier" title="0.1 seconds earlier"><svg class="icon" aria-hidden="true"><use href="#icon-minus"/></svg></button>
+      <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" id="targetA" aria-label="Video time for A">
+      <button id="moreA" aria-label="Move A 0.1 seconds later" title="0.1 seconds later"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button>
+    </div>
+    <button class="pin" id="pinA" aria-label="Use playhead for A"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg>Use playhead</button>
+  </div>
+</div>
+<div class="point" id="pointB">
+  <button class="choose" id="chooseB" aria-haspopup="dialog">
+    <span class="letter">B</span><span class="copy"><span class="words" id="wordsB" dir="auto"></span><span id="sourceB"></span></span><svg class="icon" aria-hidden="true"><use href="#icon-chev"/></svg>
+  </button>
+  <div class="when">
+    <div class="stepper">
+      <button id="lessB" aria-label="Move B 0.1 seconds earlier" title="0.1 seconds earlier"><svg class="icon" aria-hidden="true"><use href="#icon-minus"/></svg></button>
+      <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" id="targetB" aria-label="Video time for B">
+      <button id="moreB" aria-label="Move B 0.1 seconds later" title="0.1 seconds later"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button>
+    </div>
+    <button class="pin" id="pinB" aria-label="Use playhead for B"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg>Use playhead</button>
+  </div>
+</div>
+</div>
+        <div id="shiftHint" hidden>One point moves every caption by the same amount. If it goes out of sync again later, use <strong>Fix drift</strong>.</div>
+        <div class="summary"><span id="summaryHint">Adjust by 0.1 s, type a time or use the playhead.</span></div>
+      </section>
+    </div>
+    <div id="alert" role="alert" hidden></div>
+    <section class="card map" aria-labelledby="mapTitle">
+      <div class="titleline">
+        <h2 id="mapTitle">Timing map</h2>
+        <span id="delta"></span>
+        <span class="spacer"></span>
+        <div id="factor" title="Synced duration divided by original duration"></div>
+      </div>
+      <div class="tracks">
+        <div id="legend">
+          <div class="before">Original</div>
+          <div class="after">Synced</div>
+        </div>
+        <div id="ribbon">
+          <canvas id="chart" aria-hidden="true"></canvas>
+          <div id="needle"></div>
+          <input type="range" id="mapScrub" aria-label="Seek on timing map" step="1" min="0" max="32000" value="15600">
+        </div>
+      </div>
+    </section>
+    <section class="card list" aria-labelledby="listTitle">
+      <div class="titleline">
+        <h2 id="listTitle">Captions</h2>
+        <span class="spacer"></span>
+        <label class="find"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input type="search" id="searchText" placeholder="Find a line" aria-label="Search captions"></label>
+      </div>
+      <div class="labels"><span>No.</span><span>Text</span><span>Original</span><span>Synced</span><span>Offset</span></div>
+      <div id="rows"></div>
+      <div class="pages"><span id="range"></span><span class="spacer"></span><button id="reveal" class="flat"><svg class="icon" aria-hidden="true"><use href="#icon-time"/></svg>Current cue</button><button id="prev" class="square" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="#icon-left"/></svg></button><button id="next" class="square" aria-label="Next page"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></button></div>
+    </section>
+    <footer><span><svg class="icon" aria-hidden="true"><use href="#icon-offline"/></svg>Files stay in this browser tab.</span><button class="flat" id="demo">Load demo</button></footer>
+  </main>
+  <dialog id="picker" aria-labelledby="pickTitle">
+    <div class="titleline"><h2 id="pickTitle">Choose a line</h2><span class="spacer"></span><button class="square dismiss" aria-label="Close caption chooser"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+    <p id="pickInfo"></p>
+    <label class="find"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="filter" type="search" aria-label="Filter caption text" placeholder="Search captions" autofocus></label>
+    <div id="choices"></div>
+    <div class="pages"><span id="pickCount"></span><span class="spacer"></span><button id="pickPrev" class="square" aria-label="Previous choices"><svg class="icon" aria-hidden="true"><use href="#icon-left"/></svg></button><button id="pickNext" class="square" aria-label="Next choices"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></button></div>
+  </dialog>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <div class="titleline"><h2 id="helpTitle">Match the first sound</h2><span class="spacer"></span><button class="square dismiss" aria-label="Close guide" autofocus><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
+    <ol>
+      <li><strong>Open subtitles.</strong> Choose or drop a UTF-8 SRT or WebVTT file. Optionally add local video or audio. Use a separate player if your browser cannot decode it.</li>
+      <li><strong>Choose point A.</strong> Click the caption in Sync points to pick a distinctive early line. Pause at the moment you hear it and press <strong>Use playhead</strong>, or type that time in seconds or hh:mm:ss.mmm.</li>
+      <li><strong>Check a late line.</strong> For a constant delay use Shift only. For gradual drift, choose Fix drift and repeat with B. All times, including ends, scale along the same line. This won't repair missing scenes.</li>
+      <li><strong>Compare and save.</strong> Switch Original / Synced, click a cue to seek or drag the timing map. Save creates a separate file in the same format. Your media is never modified.</li>
+    </ol>
+    <p><strong>Demo:</strong> nine lighthouse flashes on a silent clock. Point A matches the first flash at 2 seconds, B the last at 28 seconds. Toggle Original to see the increasing error.</p>
+    <p><strong>Keys:</strong> Space plays or pauses. Left and right step 0.1 s, or 1 s with Shift, outside controls. Reset clears timing edits. Opening new captions replaces the current edit. Save before closing this tab.</p>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Replace timing changes?</h2>
+    <p id="confirmBody"></p>
+    <div class="confirmation"><button id="cancel" class="secondary" autofocus>Cancel</button><button id="accept" class="primary">Continue</button></div>
+  </dialog>
+  <div id="drop" hidden>Drop subtitles or media</div>
+  <div id="toast" role="status" hidden></div>
+  <script>"use strict";
+const DEMO = "1\n00:00:01,000 --> 00:00:02,800\nCan you hear me?\n\n2\n00:00:04,000 --> 00:00:05,650\nLoud and clear.\n\n3\n00:00:07,000 --> 00:00:09,350\nThe fog is lifting.\n\n4\n00:00:10,000 --> 00:00:11,980\nAre you still out there?\n\n5\n00:00:13,000 --> 00:00:15,150\nI'll leave the light on.\n\n6\n00:00:16,000 --> 00:00:17,770\nLook to the west.\n\n7\n00:00:19,000 --> 00:00:21,230\nDo you see it now?\n\n8\n00:00:22,000 --> 00:00:23,300\nThere it is.\n\n9\n00:00:25,000 --> 00:00:27,460\nWe're almost home.\n";
+// All public times are integer milliseconds. No Date, timezone, or frame-rate guesses.
+const MAX_TIME = 36_000_000_000 - 1;
+const MAX_BYTES = 5 * 1024 * 1024;
+
+function timeError() {
+  throw new Error('Use seconds or [hh:]mm:ss.mmm (up to 9,999 hours).');
+}
+
+function readTime(text) {
+  const m = /^(?:(?:(\d{1,4}):)?(\d{1,2}):)?(\d{1,8})(?:[.,](\d{1,3}))?$/.exec(text.trim());
+  if (!m) timeError();
+  const [, h = '0', min, sec, ms = ''] = m;
+  if (min !== undefined && (+min > 59 || +sec > 59 || sec.length !== 2)) timeError();
+  const t = ((+h * 60 + (+min || 0)) * 60 + +sec) * 1000 + +ms.padEnd(3, '0');
+  if (t > MAX_TIME) timeError();
+  return t;
+}
+
+function stamp(ms, short = false, sep = '.') {
+  if (!Number.isInteger(ms) || ms < 0 || ms > MAX_TIME) timeError();
+  const two = n => String(Math.floor(n)).padStart(2, '0');
+  const hours = Math.floor(ms / 3600000);
+  return (hours || !short ? two(hours) + ':' : '') +
+    two(ms / 60000 % 60) + ':' + two(ms / 1000 % 60) + sep + String(ms % 1000).padStart(3, '0');
+}
+
+function offset(ms) {
+  return (ms > 0 ? '+' : ms < 0 ? '−' : '') + (Math.abs(ms) / 1000).toFixed(3) + ' s';
+}
+
+const srtTime = String.raw`\d{1,4}:[0-5]\d:[0-5]\d[,.]\d{3}`;
+const vttTime = String.raw`(?:\d{2,4}:)?[0-5]\d:[0-5]\d\.\d{3}`;
+const vttTag = new RegExp('<(' + vttTime + ')>', 'g');
+
+function parseTrack(input) {
+  if (typeof input !== 'string' || !input.trim()) throw new Error('The subtitle file is empty.');
+  if (input.includes('\u0000')) throw new Error('Save subtitles as UTF-8 before importing.');
+  if (new TextEncoder().encode(input).length > MAX_BYTES) throw new Error('Choose a subtitle file under 5 MiB.');
+  const bom = input.startsWith('\uFEFF');
+  const newline = input.match(/\r\n?|\n/)?.[0] || '\n';
+  const lines = input.slice(Number(bom)).split(/\r\n?|\n/);
+  const vtt = /^WEBVTT(?:$|[ \t])/.test(lines[0]);
+  const time = vtt ? vttTime : srtTime;
+  const pattern = new RegExp('^([ \\t]*)(' + time + ')([ \\t]+-->[ \\t]+)(' + time + ')([ \\t].*)?$');
+  const cues = [];
+  const bad = (i, what) => { throw new Error('Line ' + (i + 1) + ': ' + what); };
+  if (vtt && lines[0].includes('-->')) bad(0, 'Invalid WebVTT header.');
+  let i = 0;
+  while (i < lines.length) {
+    if (lines[i].trim() === '') { i++; continue; }
+    const from = i;
+    while (i < lines.length && lines[i].trim() !== '') i++;
+    const to = i;
+    const first = lines[from];
+    if (vtt && from === 0) {
+      for (let j = 1; j < to; j++) {
+        if (/^\s*X-TIMESTAMP-MAP/i.test(lines[j])) bad(j, 'Segmented WebVTT is not supported.');
+        if (lines[j].includes('-->')) bad(j, 'Add a blank line after the WebVTT header.');
+      }
+      continue;
+    }
+    if (vtt && /^NOTE(?:[ \t]|$)/.test(first)) continue;
+    if (vtt && /^(STYLE|REGION)[ \t]*$/.test(first) && !lines[from + 1]?.includes('-->')) {
+      if (cues.length || lines.slice(from, to).some(s => s.includes('-->'))) bad(from, 'Check the WebVTT metadata block.');
+      continue;
+    }
+    const line = from + Number(!first.includes('-->'));
+    const match = line < to && pattern.exec(lines[line]);
+    if (!match) bad(Math.min(line, to - 1), 'Expected a timing line with start --> end. Use SRT or WebVTT.');
+    const [, indent, l, arrow, r, suffix = ''] = match;
+    const start = readTime(l), end = readTime(r);
+    if (end <= start) bad(line, 'End must be later than start.');
+    if (suffix.includes('-->')) bad(line, 'Unexpected extra timing arrow.');
+    if (line + 1 >= to) bad(line, 'Missing subtitle text.');
+    const body = lines.slice(line + 1, to);
+    const tags = [];
+    for (let j = line + 1, prev = start; j < to; j++) {
+      if (pattern.test(lines[j]) || (vtt && lines[j].includes('-->'))) bad(j, 'Separate cues with one blank line.');
+      if (vtt) for (const m of lines[j].matchAll(vttTag)) {
+        const t = readTime(m[1]);
+        if (t <= prev || t >= end) bad(j, 'Inline times must increase inside the cue.');
+        prev = t;
+        tags.push({ line: j, at: t, column: m.index, length: m[0].length, short: m[1].split(':').length === 2 });
+      }
+    }
+    cues.push({ index: cues.length, start, end, line, from, to, indent, arrow, suffix, l, r,
+      body: body.join('\n'), tags });
+    if (cues.length > 50_000) throw new Error('Choose a file with at most 50,000 cues.');
+  }
+  if (!cues.length) throw new Error('No timed captions found. Use SRT or WebVTT.');
+  return { bom, newline, lines, format: vtt ? 'vtt' : 'srt', cues };
+}
+
+function decodeTrack(buffer) {
+  if (buffer.byteLength > MAX_BYTES) throw new Error('Choose a subtitle file under 5 MiB.');
+  let raw;
+  try { raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buffer); }
+  catch { throw new Error('Could not read UTF-8. Convert the subtitle file to UTF-8 first.'); }
+  return parseTrack(raw);
+}
+
+function calibrate(first, last) {
+  for (const pin of [first, last].filter(Boolean)) {
+    for (const t of [pin.source, pin.target]) if (!Number.isInteger(t) || t < 0 || t > MAX_TIME) timeError();
+  }
+  let numerator = 1, denominator = 1;
+  if (last) {
+    numerator = last.target - first.target;
+    denominator = last.source - first.source;
+    if (denominator <= 0) throw new Error('Choose a later subtitle for point B.');
+    if (numerator <= 0) throw new Error('The video time for B must be later than A.');
+  }
+  const map = t => {
+    const dx = t - first.source;
+    // The common path is exact for ordinary film lengths. Fall back to integer math for huge products.
+    const product = dx * numerator;
+    if (Math.abs(product) < 2 ** 49) return first.target + Math.round(product / denominator);
+    const n = BigInt(dx) * BigInt(numerator), d = BigInt(denominator);
+    const half = dx < 0 ? (d - 1n) / 2n : d / 2n;
+    return first.target + Number((n + (dx < 0 ? -half : half)) / d);
+  };
+  return { map, rate: numerator / denominator };
+}
+
+function retime(track, first, last) {
+  const { map, rate } = calibrate(first, last);
+  let cropped = 0, removed = 0, max = 0;
+  const cues = track.cues.map(c => {
+    const rawStart = map(c.start), end = map(c.end);
+    if (end > MAX_TIME) throw new Error('Adjusted captions exceed 9,999 hours. Check your times.');
+    if (end <= 0) { removed++; return null; }
+    const start = Math.max(rawStart, 0);
+    if (start < 1 && rawStart < 0) cropped++;
+    if (end <= start) throw new Error('Cue ' + (c.index + 1) + ' is too short after rounding. Check point B.');
+    let previous = start;
+    const tags = c.tags.map(t => {
+      const at = map(t.at);
+      if (at <= previous || at >= end) throw new Error('Inline timestamps in cue ' + (c.index + 1) + ' would be invalid. Adjust your points.');
+      previous = at;
+      return at;
+    });
+    max = Math.max(max, end);
+    return { start, end, index: c.index, tags };
+  });
+  if (removed === track.cues.length) throw new Error('All cues would fall before zero. Check your times.');
+  return { rate, map, cues, cropped, removed, max };
+}
+
+function serialize(track, result, allowTrim = false) {
+  if (!allowTrim && (result.removed || result.cropped)) throw new Error('Confirm trimming at zero first.');
+  const lines = track.lines.slice();
+  const vtt = track.format === 'vtt';
+  function formatted(t, original) {
+    return stamp(t, vtt && original.split(':').length === 2, original.includes(',') ? ',' : '.');
+  }
+  for (const cue of track.cues) {
+    const change = result.cues[cue.index];
+    if (!change) {
+      for (let j = cue.from; j < cue.to; j++) lines[j] = null;
+      if (cue.to < lines.length && !lines[cue.to].trim()) lines[cue.to] = null;
+      continue;
+    }
+    if (change.start !== cue.start || change.end !== cue.end) {
+      lines[cue.line] = cue.indent + formatted(change.start, cue.l) + cue.arrow + formatted(change.end, cue.r) + cue.suffix;
+    }
+    for (let j = cue.tags.length - 1; j >= 0; j--) {
+      const t = cue.tags[j];
+      const s = lines[t.line];
+      lines[t.line] = s.slice(0, t.column) + '<' + stamp(change.tags[j], t.short) + '>' + s.slice(t.column + t.length);
+    }
+  }
+  return (track.bom ? '\uFEFF' : '') + lines.filter(line => line !== null).join(track.newline);
+}
+
+// Preview is text-only. Never parse subtitle payloads as HTML.
+function previewText(body) {
+  return body.replace(/<(?:\/?(?:b|i|u|v|lang|ruby|rt|c|font)(?:[ .][^<>]*)?|\d[\d:.]*)>/gi, '')
+    .replace(/\{\\[^{}]*\}/g, '')
+    .replace(/&(amp|lt|gt|quot|nbsp|#39);/g, (_, k) => ({amp:'&',lt:'<',gt:'>',quot:'"',nbsp:' ','#39':"'"})[k]);
+}
+
+function fileName(source, format) {
+  return (source.replace(/\.(srt|vtt)$/i, '').replace(/[\x00-\x1f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g, '_').slice(0, 160) || 'captions') + '.synced.' + format;
+}
+
+// Original illustration for the included silent calibration track.
+// Keep static geometry off the animation loop; animate only the waves, gulls and signal.
+function createLighthouse(canvas) {
+  const W = canvas.width, H = canvas.height;
+  const ctx = canvas.getContext('2d');
+  const still = document.createElement('canvas');
+  still.width = W;
+  still.height = H;
+  let g = still.getContext('2d');
+  let seed = 1447;
+  const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const gradient = (y0, y1, palette) => {
+    const paint = g.createLinearGradient(0, y0, 0, y1);
+    palette.forEach(([at, color]) => paint.addColorStop(at, color));
+    return paint;
+  };
+  const box = (x, y, w, h, color) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  const shape = (color, ...pts) => {
+    g.beginPath();
+    g.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.fillStyle = color;
+    g.closePath();
+    g.fill();
+  };
+  const circle = (x, y, r, color) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, 2 * Math.PI);
+    g.fillStyle = color;
+    g.fill();
+  };
+  const halo = (x, y, r, color) => {
+    const beam = g.createRadialGradient(x, y, 0, x, y, r);
+    beam.addColorStop(0, color);
+    beam.addColorStop(1, 'rgba(255,169,98,0)');
+    circle(x, y, r, beam);
+  };
+  const sky = gradient(0, 453, [[0,'#3a3457'], [.23,'#845776'], [.46,'#da7779'], [.71,'#ff9e71'], [1,'#ffda8b']]);
+  box(0, 0, W, 454, sky);
+  for (let i = 0; i < 120; i++) circle(W * random(), random() ** 1.5 * 175, random() * 1.5, '#ffecd09e');
+  halo(474, 357, 310, '#ffc768cb');
+  circle(474, 357, 67, '#fff8c0');
+
+  // Ragged streaks are generated once so the sky stays still when seeking.
+  const cloud = (x, y, width, height, depth) => {
+    const tone = depth ? '#ffcf9270' : '#62395962';
+    const points = [x, y];
+    for (let i = 1; i < 52; i++) {
+      const k = i / 52;
+      const a = Math.sin(k * Math.PI) * (.4 + .6 * Math.cos(9 * k - 2)) + 0.35 * random();
+      points.push(x + width * k, y - height * a);
+    }
+    shape(tone, ...points, x + width, y, x + width * .68, y + height * .1);
+    for (let i = 0; i < 11; i++) {
+      const x1 = x + random() * width, y1 = y + 2 + random() * height * .4;
+      shape(tone, x1 - random() * 96, y1, x1 + random() * 46, y1 - .8, x1, y1 + 2);
+    }
+  };
+  cloud(-75, 160, 620, 57, false);
+  cloud(85, 208, 385, 29, false);
+  cloud(730, 106, 480, 36, false);
+  cloud(525, 294, 484, 27, true);
+  cloud(362, 340, 282, 12, true);
+  cloud(40, 280, 380, 18, true);
+  cloud(853, 334, 610, 30, true);
+  cloud(490, 390, 420, 13, true);
+  function ridge(color, heights, base, noise) {
+    let pts = [];
+    for (let i = 2; i < heights.length; i += 2) {
+      const [x, y, x1, y1] = heights.slice(i - 2, i + 2);
+      for (let j = x; j < x1; j += 4) {
+        pts.push(j, y + (j - x) * (y1 - y) / (x1 - x) + (random() - .5) * noise + Math.sin(j / 8) * noise * .24);
+      }
+    }
+    shape(color, ...pts, ...heights.slice(-2), heights.at(-2), base, heights[0], base);
+  }
+  ridge('#da806f', [0,321,95,300,153,323,229,318,269,344,350,358,404,395,495,418,574,392,653,403,714,375,812,365,910,340,1004,360,1217,304,1440,337], 454, 7);
+  ridge('#ae6471', [0,357,85,344,135,356,166,378,192,383,254,413,309,415,433,441,566,446,649,424,710,414,788,385,861,388,1014,360,1181,370,1440,331], 455, 6);
+  ridge('#714966', [0,371,34,373,67,384,103,386,134,404,166,416,247,431,279,445,330,454], 456, 7);
+  box(0, 452, W, 270, gradient(452, 720, [[0,'#fcab77'], [.14,'#bb6e72'], [.55,'#694964'], [1,'#2e2a49']]));
+  for (let i = 0; i < 1220; i++) {
+    const p = random() ** 1.85;
+    const y = 452 + p * 268, x = W * random();
+    const width = (8 + 104 * p) * random() + 8;
+    const height = (.45 + p * 3.5) * random();
+    shape(i % 5 ? '#3c295723' : '#ffd4a233', x - width, y, x + width * .8, y - height, x + width, y, x, y + height);
+  }
+  for (let i = 0; i < 335; i++) {
+    const k = random() ** 2;
+    const x = 476 + (random() - .5) * (102 + 335 * k);
+    const y = 452 + 270 * k;
+    const w = 9 + random() * (42 + 46 * k);
+    g.globalAlpha = (1 - k * .87) * (.32 + random() * .55);
+    shape('#ffedaa', x - w * .55, y, x + w * .6, y - 1.7, x + w * .4, y + .8, x - w * .25, y + 1.65);
+  }
+  g.globalAlpha = 1;
+  function tree(x, bottom, height, color) {
+    const y = bottom - height;
+    box(x - height * .009, y + height * .08, height * .018, height * .92, color);
+    for (let j = 0; j < 11; j++) {
+      const dy = height * (.05 + j * .075);
+      const width = height * (.019 + j * .013);
+      shape(color, x, y + dy - height * .065, x + width * (.8 + .4 * random()), y + dy + height * .09,
+        x + width * .44, y + dy + height * .079, x + width * .8, y + dy + height * .12,
+        x, y + dy + height * .087, x - width * (random() * .3 + .82), y + dy + height * .1);
+    }
+  }
+  for (let i = 0; i < 140; i++) {
+    const x = random() * 229;
+    tree(x, 408 + x * .29, 25 + random() * 66 * (1 - x / 229), '#403052');
+  }
+  ridge('#403052', [0,374,48,406,115,417,143,441,212,451,257,479,306,488], 488, 11);
+  ridge('#372b4b', [654,498,714,476,746,446,835,435,904,400,1075,420,1250,355,1440,323], 501, 11);
+  for (let i = 0; i < 85; i++) {
+    const x = 1170 + 270 * random();
+    tree(x, 393 - (x - 1170) * .17, 55 + random() * 130, '#3a2c4b');
+  }
+
+  // The lantern, gallery and keeper's quarters sit on a headland.
+  const ink = '#251e37';
+  const X = 1054;
+  shape('#e99a6e', 930,381, 963,341, 1008,341, 1037,383, 1037,416, 930,416);
+  shape('#874655', 961,347, 997,381, 997,416, 1037,416, 1037,377, 993,347);
+  shape(ink, 916,380, 961,333, 1010,333, 1045,378, 992,379, 960,345, 925,382);
+  box(968, 318, 11, 22, ink);
+  box(952, 376, 14, 26, ink);
+  box(941, 380, 7, 12, '#ffe896');
+  box(976, 380, 7, 12, '#ffe896');
+  const wall = g.createLinearGradient(1008, 0, 1101, 0);
+  [[0,'#ffce8f'], [.28,'#ffd69a'], [.38,'#fec182'], [.39,'#ae6a68'], [.75,'#693d53'], [1,'#38233d']].forEach(([at, color]) => wall.addColorStop(at, color));
+  shape(wall, X-23,192, X+23,192, X+46,420, X-46,420);
+  for (let j = 0; j < 2; j++) {
+    const y = 222 + j * 91, w = 26 + 9 * j;
+    shape('#d95040', X-w,y, X+w,y, X+w+4,y+37, X-w-4,y+37);
+    shape('#7f3043', X-7,y, X+w,y, X+w+4,y+37, X-8,y+37);
+    shape('#45253c', X+w - 14,y, X+w,y, X+w+4,y+37, X+w-9,y+37);
+  }
+  for (const y of [230, 281, 330, 372]) {
+    box(X - 16, y, 7, 14, ink);
+    box(X - 15, y + 2, 4, 9, '#ffea9b');
+  }
+  shape(ink, X - 36,189, X + 36,189, X + 24,207, X-24,207);
+  box(X - 41, 186, 82, 6, ink);
+  box(X - 39, 170, 78, 2, ink);
+  for (let i = -3; i <= 3; i++) box(X + i * 12 - 1, 170, 2, 17, ink);
+  box(X - 24, 143, 48, 44, ink);
+  box(X - 20, 147, 40, 24, '#ffe99d');
+  box(X - 23, 143, 4, 37, ink);
+  box(X - 10, 145, 2, 30, ink);
+  box(X + 10, 145, 2, 30, ink);
+  box(X - 32, 141, 64, 5, ink);
+  shape(ink, X - 30, 142, X - 23, 132, X - 5, 120, X + 5, 120, X + 23, 132, X + 30, 142);
+  box(X - 1.5, 100, 3, 27, ink);
+  circle(X, 116, 5, ink);
+  halo(X, 158, 65, '#ffae4e91');
+  circle(X, 157, 8, '#fffec3');
+  for (let i = 0; i < 58; i++) {
+    const x = 1100 + 340 * random();
+    tree(x, 462 - (x-1100) * .18, 50 + random() * (x - 1100) * .57, ink);
+  }
+  ridge('#2e223d', [709,555,786,504,820,480,843,459,899,434,933,400,984,407,1023,392,1110,405,1177,385,1320,408,1440,320], 556, 13);
+  shape('#63364d', 772,516,848,456, 935,401, 908,452,874,467, 866,481,832,478,845,490);
+  shape('#8a4550', 868,458,935,401, 899,436, 910,439);
+  shape('#56314a', 905,507, 980,410, 961,474, 969,457, 949,491);
+  shape('#49304a', 993,449, 1026,391, 1082,401, 1053,411, 1023,414);
+  ridge('#1e1b32', [457,725,532,698,572,672,610,669,633,640,745,598,803,573,887,559,935,540,1084,504,1168,426,1270,431,1367,348,1440,341], H, 16);
+  for (let j = 0; j < 24; j++) {
+    const x = 1070 + 370 * random();
+    tree(x, 565 - (x - 1070) * .35, 38 + random() * (x - 1070) * .45, '#18172f');
+  }
+  ridge('#18172f', [736,724,904,655,996,588,1097,540,1273,477,1337,394,1422,398,1440,396], H, 25);
+  ridge('#1b1a34', [0,540,45,577,142,606,189,610,244,665,380,699,436,723], H, 17);
+  for (let j = 0; j < 28; j++) {
+    const x = 195 * random();
+    tree(x, 580 + x * .55, 30 + 140 * random() * (1 - x / 219), '#1b1a34');
+  }
+
+  // Fixed film texture, independent of frame rate and playback direction.
+  const pixels = g.getImageData(0, 0, W, H);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const grain = (random() - .5) * 14;
+    for (let c = i; c < i + 3; c++) pixels.data[c] += grain;
+  }
+  g.putImageData(pixels, 0, 0);
+  g = ctx;
+  const waves = Array.from({length: 80}, () => [345 + 270 * random(), 456 + 170 * random(), random() * 36]);
+  return ms => {
+    const t = ms / 1000;
+    g.drawImage(still, 0, 0);
+    for (const [x,y,w] of waves) {
+      const flicker = (.5 + .5 * Math.sin(y + 3 * t));
+      g.globalAlpha = flicker * .62;
+      box(x - w * flicker / 2, y, w * flicker, 1.8, '#fff1ad');
+    }
+    g.globalAlpha = 1;
+    for (const [x0, y0, r] of [[298,247,15],[352,253,9],[271,271,10],[598,295,11],[643,280,8],[222,255,7]]) {
+      const x = x0 + t * 4.4, y = y0 + 8 * Math.sin(t * .73 + r);
+      const wing = r * (.6 + Math.sin(t * 2.5 + r) * .37);
+      shape('#492c49', x-r,y-wing, x-r*.26,y-wing*.62, x,y-r*.27, x+r*.58,y-wing*.95, x+r,y-wing, x+r*.57,y-wing*.72, x,y, x-r*.39,y-wing*.57);
+    }
+    // All nine signal peaks coincide with corrected cue starts: 2.000 ... 28.000 s.
+    const dt = t - 2;
+    const pulse = dt < 0 || t > 29 ? 0 : Math.exp(-(dt % 3.25) * 3.6);
+    const width = 128 + 108 * pulse;
+    g.globalAlpha = .18 + .65 * pulse;
+    const beam = g.createLinearGradient(148, 158, X, 158);
+    beam.addColorStop(0, 'rgba(255,216,142,0)');
+    beam.addColorStop(1, '#ffed96');
+    shape(beam, X,153, X,164, 148,222+width, 148,222-width);
+    halo(X, 158, 108, '#fffba1');
+    g.globalAlpha = 1;
+    circle(X, 158, 5 + 13 * pulse, '#ffffd4');
+  };
+}
+
+// A common time axis lets the user read the offset of any caption.
+// For very long tracks, draw a density band instead of stacking thousands of ribbons.
+function drawMap(canvas, duration, before, after, formatTime) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const scale = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = Math.ceil(width * scale);
+  canvas.height = Math.ceil(height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  const x = ms => Math.min(ms / duration * width, width);
+  const tickCount = Math.max(2, Math.floor(width / (duration >= 3600000 ? 118 : 86)));
+  const preferred = duration / tickCount;
+  const multiple = 10 ** Math.floor(Math.log10(preferred / 1000));
+  const interval = Math.max(1, Math.round(1000 * multiple * [1, 2, 3, 5, 6, 10].find(k => k * multiple * 1000 >= preferred - .0000001)));
+  ctx.font = '11px "SFMono-Regular", Consolas, "Liberation Mono", monospace';
+  for (let ms = 0; ms < duration; ms += interval) {
+    const left = x(ms);
+    if (left > width - 30) break;
+    ctx.fillStyle = '#343843';
+    ctx.fillRect(Math.floor(left), 21, 1, 81);
+    ctx.fillStyle = '#aeb5c6';
+    const label = formatTime(ms, true);
+    ctx.textAlign = ms ? 'center' : 'left';
+    ctx.fillText(interval < 1000 ? label : label.slice(0, -4), left, 12);
+  }
+  const top = 27, bottom = 77, h = 16;
+  for (const y of [top, bottom]) {
+    ctx.fillStyle = '#252832';
+    ctx.fillRect(0, y, width, h);
+  }
+  const ribbon = ctx.createLinearGradient(0, top + h, 0, bottom);
+  ribbon.addColorStop(0, '#ba9fff54');
+  ribbon.addColorStop(1, '#93efc75e');
+  const dense = before.length > width / 3;
+  const stride = Math.max(1, Math.ceil(before.length / Math.max(1, width / 5)));
+  ctx.fillStyle = ribbon;
+  for (let i = 0; i < before.length; i += stride) {
+    const a = before[i], b = after[i];
+    if (!b || (a.start > duration && b.start > duration)) continue;
+    const w1 = Math.max(1, x(a.end) - x(a.start));
+    const w2 = Math.max(1, x(b.end) - x(b.start));
+    const x1 = x(a.start), x2 = x(b.start);
+    ctx.beginPath();
+    ctx.moveTo(x1, top + h);
+    ctx.bezierCurveTo(x1, top+h+16, x2, bottom-16, x2, bottom);
+    ctx.lineTo(x2+w2, bottom);
+    ctx.bezierCurveTo(x2+w2, bottom-16, x1+w1, top+h+16, x1+w1, top+h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function band(cues, y, color) {
+    ctx.fillStyle = color;
+    if (dense) {
+      const density = new Float32Array(Math.ceil(width) + 1);
+      for (const cue of cues) {
+        if (!cue || cue.start >= duration) continue;
+        const left = x(cue.start), right = x(cue.end);
+        const a = Math.floor(left), b = Math.floor(right);
+        if (a === b) density[a] += right - left;
+        else {
+          density[a] += a + 1 - left;
+          density[b] += right - b;
+          density.fill(1, a + 1, b);
+        }
+      }
+      density.forEach((amount, i) => {
+        if (!amount) return;
+        const size = Math.min(1, amount) * (h-3) + 3;
+        ctx.fillRect(i, y + (h - size) / 2, 1, size);
+      });
+    } else {
+      for (const cue of cues) {
+        if (!cue || cue.start >= duration) continue;
+        const x1 = x(cue.start), w = Math.max(1, x(cue.end) - x1);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x1, y, w, h, 3);
+        else ctx.rect(x1, y, w, h);
+        ctx.fill();
+      }
+    }
+  }
+  band(before, top, '#b5a1f8');
+  band(after, bottom, '#91dfbf');
+}
+
+
+
+
+
+// The build prepends the example as DEMO; there are no runtime fetches.
+const $ = id => document.getElementById(id);
+const text = (id, content) => { $(id).textContent = content; };
+const pressed = (id, state) => $(id).setAttribute('aria-pressed', String(state));
+const on = (id, fun) => { $(id).onclick = fun; };
+const fmt = t => stamp(t, true);
+const clamp = (n, low, high) => Math.min(Math.max(low, n), high);
+const make = (tag, content, cls) => {
+  const el = document.createElement(tag);
+  if (content != null) el.textContent = content;
+  if (cls) el.className = cls;
+  return el;
+};
+const count = (n, noun) => n.toLocaleString('en-US') + ' ' + noun + (n === 1 ? '' : 's');
+const PAGE = 12;
+const landscape = createLighthouse($('landscape'));
+const media = $('player');
+const pins = ['A','B'];
+let track, filename, sorted, lines, lower, originalIndex, syncedIndex, maxOriginal;
+let demo = true, compareOriginal = false, drift = true, changed = false;
+let index, result, valid = true, timingError = '', savedState, heldDrift;
+let position = 0, duration = 1, running = false, lastTick = 0, frameId = 0, lastPaint = -1;
+let mediaURL = '', mediaLength = 0, mediaName = '', audio = false;
+let page = 0, matches, pickPage = 0, choices, choosing, toastTimer;
+let active = [], showing = [], editId = 0;
+
+function notify(message) {
+  clearTimeout(toastTimer);
+  text('toast', message);
+  $('toast').hidden = false;
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+}
+function message(content) {
+  $('message').hidden = !content;
+  if (!content) return;
+  const btn = make('button', 'Dismiss', 'secondary');
+  btn.onclick = () => message('');
+  $('message').replaceChildren(make('span', content), btn);
+}
+function confirmAction(title, body, label) {
+  halt();
+  text('confirmTitle', title);
+  text('confirmBody', body);
+  text('accept', label);
+  const box = $('confirm');
+  box.returnValue = '';
+  box.showModal();
+  return new Promise(resolve => {
+    box.onclose = () => resolve(box.returnValue === 'yes');
+  });
+}
+on('accept', () => $('confirm').close('yes'));
+on('cancel', () => $('confirm').close('no'));
+on('guide', () => { halt(); $('help').showModal(); });
+for (const btn of document.querySelectorAll('.dismiss')) btn.onclick = () => btn.closest('dialog').close();
+
+// Find overlapping active captions without scanning the entire track every frame.
+function lookup(cues) {
+  let latest = 0;
+  const order = sorted.map(i => cues[i]).filter(Boolean);
+  const ends = order.map(c => latest = Math.max(latest, c.end));
+  return t => {
+    let lo = 0, hi = order.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (order[mid].start <= t) lo = mid + 1;
+      else hi = mid;
+    }
+    const out = [];
+    for (let i = lo - 1; i >= 0 && ends[i] > t; i--) {
+      if (order[i].end > t) out.push(order[i].index);
+      if (out.length === 8) break;
+    }
+    return out.reverse();
+  };
+}
+function markRows() {
+  for (const [i, el] of showing) el.setAttribute('aria-current', String(active.includes(i)));
+}
+function draw(force = false) {
+  const at = Math.round(position);
+  const pct = (position / duration * 100).toFixed(5) + '%';
+  $('scrub').style.setProperty('--filled', pct);
+  $('needle').style.left = pct;
+  text('now', fmt(at));
+  for (const id of ['scrub','mapScrub']) {
+    $(id).value = at;
+    $(id).setAttribute('aria-valuetext', fmt(at));
+  }
+  const next = (compareOriginal ? originalIndex : syncedIndex)(at);
+  if (force || next.join(',') !== active.join(',')) {
+    active = next;
+    text('caption', active.map(i => lines[i]).join('\n'));
+    markRows();
+  }
+  if (!$('landscape').hidden && (force || Math.abs(lastPaint - at) >= 32)) {
+    landscape(at);
+    lastPaint = at;
+  }
+}
+function updateDuration() {
+  duration = mediaLength || Math.min(MAX_TIME, Math.max(demo ? 32000 : 0, maxOriginal + 500, result.max + 500));
+  for (const id of ['scrub','mapScrub']) $(id).max = duration;
+  text('total', '/ ' + fmt(duration));
+  position = Math.min(position, duration);
+  redrawMap();
+  draw(true);
+}
+function redrawMap() {
+  if (track && result) drawMap($('chart'), duration, track.cues, result.cues, stamp);
+}
+new ResizeObserver(redrawMap).observe($('ribbon'));
+function playState(state) {
+  running = state;
+  $('play').querySelector('use').setAttribute('href', state ? '#icon-pause' : '#icon-play');
+  $('play').setAttribute('aria-label', state ? 'Pause' : 'Play');
+  if (state) {
+    lastTick = performance.now();
+    cancelAnimationFrame(frameId);
+    frameId = requestAnimationFrame(tick);
+  } else cancelAnimationFrame(frameId);
+}
+function halt() {
+  if (mediaURL) media.pause();
+  playState(false);
+}
+function seek(ms) {
+  position = Math.round(clamp(ms, 0, duration));
+  lastTick = performance.now();
+  if (mediaLength) media.currentTime = position / 1000;
+  draw(true);
+}
+function tick(now) {
+  if (!running) return;
+  position = mediaLength ? media.currentTime * 1000 : position + Math.max(0, now - lastTick) * Number($('speed').value);
+  lastTick = now;
+  position = clamp(position, 0, duration);
+  draw();
+  if (position >= duration) halt();
+  else frameId = requestAnimationFrame(tick);
+}
+async function toggle() {
+  if (running) { halt(); return; }
+  if (position >= duration) seek(0);
+  if (mediaURL) {
+    media.playbackRate = Number($('speed').value);
+    try { await media.play(); }
+    catch (error) {
+      if (error.name !== 'AbortError') message('Cannot play this format. Try a browser-supported audio or video file.');
+    }
+  } else playState(true);
+}
+on('play', toggle);
+$('speed').onchange = () => { if (mediaURL) media.playbackRate = Number($('speed').value); };
+for (const id of ['scrub', 'mapScrub']) {
+  $(id).oninput = () => seek(Number($(id).value));
+  $(id).onkeydown = e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    seek(position + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1000 : 100));
+  };
+}
+function compare(before) {
+  compareOriginal = before;
+  pressed('original', before);
+  pressed('synced', !before);
+  draw(true);
+}
+on('original', () => compare(true));
+on('synced', () => compare(false));
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.target.closest('input,select,button,textarea,[contenteditable]')) return;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) toggle(); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    seek(position + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 1000 : 100));
+  }
+});
+
+// Local media is decoded by the browser from a temporary object URL, not sent to a server.
+function mediaView() {
+  $('landscape').hidden = !demo || !!mediaURL;
+  media.hidden = !mediaURL || audio;
+  $('empty').hidden = mediaURL ? !audio : demo;
+  text('emptyTitle', mediaURL ? mediaName : 'Silent preview');
+  $('mediaBlank').hidden = !!mediaURL;
+  text('mediaLabel', mediaURL ? mediaName : 'Add video');
+  $('media').title = mediaURL ? 'Replace ' + mediaName : 'Open local video or audio';
+  $('detach').hidden = !mediaURL;
+}
+function detach() {
+  halt();
+  const prev = mediaURL;
+  mediaURL = '';
+  mediaLength = 0;
+  mediaName = '';
+  audio = false;
+  if (prev) {
+    media.removeAttribute('src');
+    media.load();
+    URL.revokeObjectURL(prev);
+  }
+  mediaView();
+  if (result) { updateDuration(); warnings(); }
+}
+function attach(file) {
+  detach();
+  mediaURL = URL.createObjectURL(file);
+  mediaName = file.name;
+  audio = file.type.startsWith('audio/');
+  media.src = mediaURL;
+  mediaView();
+  message('');
+}
+media.onloadedmetadata = () => {
+  if (!mediaURL || media.currentSrc !== mediaURL) return;
+  const total = Math.round(media.duration * 1000);
+  if (!Number.isFinite(total) || total < 1 || total > MAX_TIME) {
+    detach();
+    message('Cannot determine a finite duration for this recording. Try a different file.');
+    return;
+  }
+  mediaLength = total;
+  audio = !media.videoWidth;
+  mediaView();
+  position = 0;
+  updateDuration();
+  warnings();
+};
+media.onplay = () => { if (mediaURL) playState(true); };
+media.onpause = () => {
+  if (mediaURL && media.paused) {
+    playState(false);
+    if (mediaLength) { position = Math.min(duration, media.currentTime * 1000); draw(true); }
+  }
+};
+media.onended = () => { if (mediaURL) { halt(); position = duration; draw(true); } };
+media.onerror = () => {
+  if (!mediaURL || !media.error) return;
+  detach();
+  message('Your browser could not decode this recording. Try another format or type times from a separate player.');
+};
+on('detach', detach);
+on('media', () => $('mediaFile').click());
+on('mediaBlank', () => $('mediaFile').click());
+$('mediaFile').onchange = () => {
+  const file = $('mediaFile').files[0];
+  $('mediaFile').value = '';
+  if (file) attach(file);
+};
+
+// Text filtering and paging keep the DOM small on feature-length subtitles.
+function search(query) {
+  const term = query.toLowerCase().trim();
+  return term ? sorted.filter(i => lower[i].includes(term)) : sorted;
+}
+function pageState(ids, number, prev, next, where) {
+  const from = number * PAGE, to = Math.min(ids.length, from + PAGE);
+  $(prev).disabled = from === 0;
+  $(next).disabled = to >= ids.length;
+  text(where, ids.length ? (from + 1) + '–' + to + ' of ' + ids.length.toLocaleString('en-US') : 'No matches');
+  return ids.slice(from, to);
+}
+function renderRows() {
+  const rows = $('rows');
+  rows.replaceChildren();
+  showing = [];
+  if (!matches.length) rows.append(make('div', 'Try a different word.', 'noresults'));
+  for (const i of pageState(matches, page, 'prev', 'next', 'range')) {
+    const a = track.cues[i], b = result.cues[i];
+    const row = make('button', null, 'row');
+    for (const part of [i+1, lines[i], fmt(a.start), b ? fmt(b.start) : 'Omitted', b ? offset(b.start - a.start) : '—']) {
+      row.append(make('span', part));
+    }
+    row.title = lines[i] + '\nOriginal: ' + fmt(a.start) + ' → ' + fmt(a.end) +
+      (b ? '\nSynced: ' + fmt(b.start) + ' → ' + fmt(b.end) : '\nOmitted before zero');
+    row.onclick = () => {
+      const cue = compareOriginal || !b ? a : b;
+      if (cue.start >= duration) { notify('This cue is outside your recording.'); return; }
+      if (!b) compare(true);
+      seek(cue.start);
+    };
+    showing.push([i, row]);
+    rows.append(row);
+  }
+  markRows();
+}
+function refilter() {
+  page = 0;
+  matches = search($('searchText').value);
+  renderRows();
+}
+$('searchText').oninput = refilter;
+on('prev', () => { page--; renderRows(); });
+on('next', () => { page++; renderRows(); });
+on('reveal', () => {
+  if (!active.length) { notify('No caption is visible at this time.'); return; }
+  $('searchText').value = '';
+  matches = sorted;
+  page = Math.floor(sorted.indexOf(active[0]) / PAGE);
+  renderRows();
+  showing.find(([i]) => i === active[0])?.[1].focus();
+});
+function allowed(i) {
+  if (!drift) return true;
+  const t = track.cues[i].start;
+  return choosing === 'A' ? t < source('B') : t > source('A');
+}
+function pick(p) {
+  halt();
+  choosing = p;
+  $('filter').value = '';
+  text('pickTitle', 'Choose point ' + p);
+  text('pickInfo', !drift ? 'Choose a distinctive line. Times below are from the original file.' :
+    p === 'A' ? 'Select a line earlier than B (' + fmt(source('B')) + ').' :
+      'Select a line later than A (' + fmt(source('A')) + ').');
+  choices = sorted.filter(allowed);
+  pickPage = Math.floor(Math.max(0, choices.indexOf(index[p])) / PAGE);
+  renderChoices();
+  $('picker').showModal();
+}
+function renderChoices() {
+  const box = $('choices');
+  box.replaceChildren();
+  if (!choices.length) box.append(make('div', 'No matching lines in this time range.', 'noresults'));
+  for (const i of pageState(choices, pickPage, 'pickPrev', 'pickNext', 'pickCount')) {
+    const row = make('button', null, 'choice');
+    for (const part of [i + 1, lines[i], fmt(track.cues[i].start)]) row.append(make('span', part));
+    row.title = lines[i];
+    row.setAttribute('aria-pressed', String(index[choosing] === i));
+    row.onclick = () => {
+      $('picker').close();
+      if (i === index[choosing]) return;
+      index[choosing] = i;
+      // A new reference starts on the current solution, not the previous cue's time.
+      put(choosing, Math.max(0, result.map(source(choosing))));
+      recalculate();
+    };
+    box.append(row);
+  }
+  box.scrollTop = 0;
+}
+$('filter').oninput = () => {
+  choices = search($('filter').value).filter(allowed);
+  pickPage = 0;
+  renderChoices();
+};
+on('pickPrev', () => { pickPage--; renderChoices(); });
+on('pickNext', () => { pickPage++; renderChoices(); });
+
+function source(p) { return track.cues[index[p]].start; }
+function target(p) { return readTime($('target'+p).value); }
+function put(p, time) { $('target'+p).value = fmt(time); }
+function hasTwoPoints() { return track.cues[sorted[0]].start < track.cues[sorted.at(-1)].start; }
+function pointInfo() {
+  for (const p of pins) {
+    text('words'+p, lines[index[p]]);
+    text('source'+p, 'Starts at ' + fmt(source(p)));
+    $('choose'+p).title = 'Select caption ' + p + ': ' + lines[index[p]];
+  }
+  $('pointB').hidden = !drift;
+  $('drift').disabled = !hasTwoPoints();
+  $('drift').title = hasTwoPoints() ? 'Fit two lines' : 'Requires two distinct start times';
+  $('shiftHint').hidden = drift;
+  pressed('shift', !drift);
+  pressed('drift', drift);
+}
+function trimReport() {
+  const notes = [];
+  if (result.removed) notes.push(count(result.removed,'cue') + ' omitted entirely');
+  if (result.cropped) notes.push(count(result.cropped,'cue') + ' trimmed to 00:00');
+  return notes.join('; ');
+}
+function warnings() {
+  const notes = [];
+  if (!valid) notes.push(timingError + ' Preview shows your last valid adjustment.');
+  else {
+    const trim = trimReport();
+    if (trim) notes.push('Before zero: ' + trim + '.');
+    if (mediaLength && result.max > mediaLength) notes.push('Some captions extend beyond the recording. Export keeps their full end times.');
+    if (result.rate < .8 || result.rate > 1.2) notes.push('Large timing change. Check both points against your recording.');
+  }
+  text('alert', notes.join(' '));
+  $('alert').hidden = !notes.length;
+}
+function fingerprint() {
+  return [index.A, $('targetA').value, ...(drift ? [index.B, $('targetB').value] : [])].join('|');
+}
+function recalculate(initial = false) {
+  pointInfo();
+  timingError = '';
+  const points = {};
+  for (const p of pins) {
+    const field = $('target'+p);
+    field.removeAttribute('aria-invalid');
+    if (p === 'B' && !drift) continue;
+    try { points[p] = { source: source(p), target: target(p) }; }
+    catch (e) {
+      field.setAttribute('aria-invalid','true');
+      timingError ||= 'Point ' + p + ': ' + e.message;
+    }
+  }
+  if (!timingError) {
+    try { result = retime(track, points.A, points.B); }
+    catch (error) {
+      timingError = error.message;
+      $(drift ? 'targetB' : 'targetA').setAttribute('aria-invalid','true');
+    }
+  }
+  valid = !timingError;
+  changed = !initial && fingerprint() !== savedState;
+  $('download').disabled = !valid;
+  warnings();
+  if (!valid) return;
+  syncedIndex = lookup(result.cues);
+  const delta = p => offset(points[p].target - points[p].source);
+  text('delta', delta('A') + (drift ? ' → ' + delta('B') : ''));
+  text('factor', 'Time scale ' + result.rate.toFixed(5) + '×');
+  updateDuration();
+  renderRows();
+}
+function changeMode(two) {
+  if (two === drift) return;
+  if (two && !hasTwoPoints()) return;
+  if (!two && valid) heldDrift = { id: index.A, first: target('A'), second: target('B') };
+  if (two) {
+    if (source('A') >= source('B')) index.B = sorted.at(-1);
+    if (source('A') >= source('B')) {
+      index.B = index.A;
+      index.A = sorted[0];
+      put('A', Math.max(0, result.map(source('A'))));
+    }
+    // Comparing a flat shift and a drift fit must not discard the user's second point.
+    const restore = valid && heldDrift?.id === index.A && heldDrift.first === target('A');
+    put('B', restore ? heldDrift.second : clamp(result.map(source('B')), 0, MAX_TIME));
+  }
+  drift = two;
+  recalculate();
+}
+on('shift', () => changeMode(false));
+on('drift', () => changeMode(true));
+on('reset', () => {
+  heldDrift = undefined;
+  for (const p of pins) put(p, source(p));
+  recalculate();
+  notify('Original timing restored.');
+});
+for (const p of pins) {
+  on('choose'+p, () => pick(p));
+  const field = $('target'+p);
+  field.onfocus = () => field.select();
+  field.oninput = () => recalculate();
+  field.onblur = () => {
+    try { put(p, target(p)); }
+    catch { return; }
+    changed = fingerprint() !== savedState;
+  };
+  const nudge = step => {
+    let ms;
+    try { ms = target(p); }
+    catch { ms = result.map(source(p)); }
+    put(p, clamp(ms + step, 0, MAX_TIME));
+    recalculate();
+  };
+  field.onkeydown = e => {
+    if (e.key === 'Enter') field.blur();
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      nudge((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 1000 : 100));
+    }
+  };
+  on('less'+p, () => nudge(-100));
+  on('more'+p, () => nudge(100));
+  on('pin'+p, () => {
+    halt();
+    put(p, Math.round(position));
+    recalculate();
+  });
+}
+
+function install(data, name, isDemo) {
+  halt();
+  if (isDemo) detach();
+  track = data;
+  demo = isDemo;
+  filename = name;
+  heldDrift = undefined;
+  sorted = track.cues.map(c => c.index).sort((a,b) => track.cues[a].start - track.cues[b].start);
+  maxOriginal = track.cues.reduce((t,c) => Math.max(t, c.end), 0);
+  lines = track.cues.map(c => previewText(c.body) || c.body);
+  lower = lines.map(s => s.toLowerCase());
+  originalIndex = lookup(track.cues);
+  index = { A: sorted[0], B: sorted.at(-1) };
+  drift = hasTwoPoints();
+  put('A', demo ? 2000 : source('A'));
+  put('B', demo ? 28000 : source('B'));
+  savedState = fingerprint();
+  text('name', name);
+  $('name').title = name;
+  $('demoBadge').hidden = !demo;
+  text('fileCount', count(track.cues.length,'cue'));
+  text('format', track.format.toUpperCase());
+  $('download').title = 'Download ' + fileName(name, track.format);
+  $('searchText').value = '';
+  page = 0;
+  matches = sorted;
+  active = [];
+  position = demo ? 15600 : mediaLength ? Math.round(media.currentTime * 1000) : source('A');
+  mediaView();
+  message('');
+  recalculate(true);
+  compare(false);
+}
+const canReplace = async () => !changed || confirmAction('Replace timing changes?',
+  'Your current edits have not been exported. Continue to replace them, or cancel and save a copy first.', 'Replace');
+async function openTrack(file, extraMedia) {
+  const id = ++editId;
+  try {
+    if (file.size > MAX_BYTES) throw new Error('Choose a subtitle file under 5 MiB.');
+    const data = decodeTrack(await file.arrayBuffer());
+    if (id !== editId || !await canReplace() || id !== editId) return;
+    install(data, file.name, false);
+    if (extraMedia) attach(extraMedia);
+  } catch (error) {
+    if (id === editId) message(error.message || 'Cannot read this subtitle file.');
+  }
+}
+on('demo', async () => {
+  const id = ++editId;
+  if (await canReplace() && id === editId) install(parseTrack(DEMO), 'Last-Light.srt', true);
+});
+on('load', () => $('subtitleFile').click());
+$('subtitleFile').onchange = () => {
+  const file = $('subtitleFile').files[0];
+  $('subtitleFile').value = '';
+  if (file) openTrack(file);
+};
+document.addEventListener('dragover', e => {
+  e.preventDefault();
+  if (!document.querySelector('dialog[open]') && e.dataTransfer.types.includes('Files')) $('drop').hidden = false;
+});
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').hidden = true; });
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  $('drop').hidden = true;
+  if (document.querySelector('dialog[open]')) return;
+  const files = Array.from(e.dataTransfer.files);
+  const subs = files.filter(f => /\.(srt|vtt)$/i.test(f.name));
+  const rec = files.filter(f => /^(audio|video)\//.test(f.type) || /\.(mkv|mp4|m4v|mp3|m4a|wav|ogg|webm|mov)$/i.test(f.name));
+  if (!files.length || files.length !== subs.length + rec.length || subs.length > 1 || rec.length > 1) {
+    message('Drop one SRT or WebVTT file and, optionally, one recording.');
+  } else if (subs.length) openTrack(subs[0], rec[0]);
+  else attach(rec[0]);
+});
+
+on('download', async () => {
+  if (!valid) return;
+  const trim = trimReport();
+  if (trim && !await confirmAction('Trim at zero?', trim + '. The original file will not change.', 'Save copy')) return;
+  const output = serialize(track, result, true);
+  const link = document.createElement('a');
+  const type = track.format === 'vtt' ? 'text/vtt;charset=utf-8' : 'application/x-subrip;charset=utf-8';
+  const url = URL.createObjectURL(new Blob([output], { type }));
+  link.href = url;
+  link.download = fileName(filename, track.format);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  savedState = fingerprint();
+  changed = false;
+  notify('Export requested: ' + link.download);
+});
+window.addEventListener('beforeunload', e => {
+  if (changed) { e.preventDefault(); e.returnValue = ''; }
+});
+install(parseTrack(DEMO), 'Last-Light.srt', true);
+</script>
+</body>
+</html>
