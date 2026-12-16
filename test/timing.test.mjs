@@ -180,6 +180,12 @@ test('preview removes common markup without treating arbitrary HTML as trusted',
   assert.equal(previewText('A < B'),'A < B');
   assert.equal(previewText('<img src=x>'),'<img src=x>');
 });
+test('preview leaves incomplete tags readable even on long lines', () => {
+  const incomplete = '<c' + '.a'.repeat(5000);
+  assert.equal(previewText(incomplete),incomplete);
+  assert.equal(previewText('<c.red.bold>News</c>'),'News');
+  assert.equal(previewText('{\\an8}Visible'),'Visible');
+});
 test('export name is a different file and strips path and direction controls', () => {
   assert.equal(fileName('A.SRT','srt'),'A.synced.srt');
   assert.equal(fileName('A.2.en.vtt','vtt'),'A.2.en.synced.vtt');

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+  <title>Cuebow • Subtitle sync</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
+    <defs>
+      <symbol id="open" viewBox="0 0 24 24"><path d="M3 17V6a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v2M3 18l2.5-7H22l-2.5 8H4Z"/></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+      <symbol id="book" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.4 12 13.2 12 14m0 3h.01"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.7v14.6q0 1 1 .5l12-7.3q1-.5 0-1L7 4.2q-1-.5-1 .5Z" fill="currentColor"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="4"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+      <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+      <symbol id="pin" viewBox="0 0 24 24"><path d="M7 3h10v7l-5 5-5-5zM12 15v6M3 19h5M16 19h5"/></symbol>
+      <symbol id="chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5m-2-6h6M3 4v6"/></symbol>
+      <symbol id="movie" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="13" height="13" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+      <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+      <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+      <symbol id="cc" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h3m4 0h5M6 16h8m3 0h1"/></symbol>
+      <symbol id="offline" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+      <symbol id="left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    </defs>
+  </svg>
+  <input hidden type="file" id="subtitleFile" accept=".srt,.vtt,text/vtt,application/x-subrip">
+  <input hidden type="file" id="mediaFile" accept="audio/*,video/*,.mkv,.m4v">
+  <header>
+    <div class="shell head">
+      <h1><svg class="brand" viewBox="0 0 42 36" aria-hidden="true">
+        <path d="M4 15Q9 4 17 15L25 24Q32 32 38 21" stroke="#a1f4cf"/>
+        <path d="M4 23Q9 34 17 23L25 13Q32 4 38 15" stroke="#b1a1fc"/>
+      </svg>Cuebow</h1>
+      <span class="tagline">Subtitle sync</span>
+      <span class="spacer"></span>
+      <button id="guide" class="flat" aria-label="How to use Cuebow">:book:<span>Guide</span></button>
+      <button id="load" class="secondary">:open:<span>Open<span class="desktop"> subtitles</span></span></button>
+      <button id="download" class="primary">:down:<span>Save <span id="format">SRT</span></span></button>
+    </div>
+  </header>
+  <main class="shell">
+    <div id="message" role="alert" hidden></div>
+    <div class="topline">
+      <h2>:cc:<span id="name"></span></h2>
+      <span id="demoBadge">Demo</span>
+      <span id="fileCount"></span>
+      <span class="spacer"></span>
+      <button id="media" class="flat">:movie:<span id="mediaLabel">Add video</span></button>
+      <button id="detach" class="square" title="Remove media" aria-label="Remove media" hidden>:close:</button>
+    </div>
+    <div class="split">
+      <section aria-label="Media preview" class="card viewer">
+        <div class="frame" id="frame">
+          <canvas id="landscape" width="1440" height="720" aria-hidden="true"></canvas>
+          <video hidden playsinline preload="metadata" id="player" aria-label="Local video or audio"></video>
+          <div hidden id="empty">
+            <div id="emptyTitle"></div>
+            <button id="mediaBlank" class="secondary">:movie:Open local video or audio</button>
+          </div>
+          <div id="caption" dir="auto"></div>
+        </div>
+        <div class="deck">
+          <input type="range" min="0" max="32000" value="15600" step="1" id="scrub" aria-label="Playhead">
+          <div class="controls">
+            <button id="play" class="square" aria-label="Play" title="Play or pause (Space)">:play:</button>
+            <div class="clock"><span id="now">00:15.600</span><span class="duration" id="total"></span></div>
+            <div class="spacer"></div>
+            <select id="speed" aria-label="Playback speed" title="Playback speed">
+              <option value=".5">0.5×</option><option value=".75">0.75×</option>
+              <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+            </select>
+            <div class="seg compare" role="group" aria-label="Preview timing">
+              <button id="original" aria-pressed="false">Original</button><button id="synced" aria-pressed="true">Synced</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="editor" aria-labelledby="pinTitle" class="card settings">
+        <div class="titleline">
+          <h2 id="pinTitle">Sync points</h2>
+          <span class="spacer"></span>
+          <button id="reset" class="flat" title="Reset timing to the original file">:reset:Reset</button>
+        </div>
+        <div class="seg mode" role="group" aria-label="Correction model">
+          <button id="shift" aria-pressed="false">Shift only</button>
+          <button id="drift" aria-pressed="true">Fix drift</button>
+        </div>
+        <div id="points"><!-- POINTS --></div>
+        <div id="shiftHint" hidden>One point moves every caption by the same amount. If it goes out of sync again later, use <strong>Fix drift</strong>.</div>
+        <div class="summary"><span id="summaryHint">Adjust by 0.1 s, type a time or use the playhead.</span></div>
+      </section>
+    </div>
+    <div id="alert" role="alert" hidden></div>
+    <section class="card map" aria-labelledby="mapTitle">
+      <div class="titleline">
+        <h2 id="mapTitle">Timing map</h2>
+        <span id="delta"></span>
+        <span class="spacer"></span>
+        <div id="factor" title="Synced duration divided by original duration"></div>
+      </div>
+      <div class="tracks">
+        <div id="legend">
+          <div class="before">Original</div>
+          <div class="after">Synced</div>
+        </div>
+        <div id="ribbon">
+          <canvas id="chart" aria-hidden="true"></canvas>
+          <div id="needle"></div>
+          <input type="range" id="mapScrub" aria-label="Seek on timing map" step="1" min="0" max="32000" value="15600">
+        </div>
+      </div>
+    </section>
+    <section class="card list" aria-labelledby="listTitle">
+      <div class="titleline">
+        <h2 id="listTitle">Captions</h2>
+        <span class="spacer"></span>
+        <label class="find">:search:<input type="search" id="searchText" placeholder="Find a line" aria-label="Search captions"></label>
+      </div>
+      <div class="labels"><span>No.</span><span>Text</span><span>Original</span><span>Synced</span><span>Offset</span></div>
+      <div id="rows"></div>
+      <div class="pages"><span id="range"></span><span class="spacer"></span><button id="reveal" class="flat">:time:Current cue</button><button id="prev" class="square" aria-label="Previous page">:left:</button><button id="next" class="square" aria-label="Next page">:right:</button></div>
+    </section>
+    <footer><span>:offline:Files stay in this browser tab.</span><button class="flat" id="demo">Load demo</button></footer>
+  </main>
+  <dialog id="picker" aria-labelledby="pickTitle">
+    <div class="titleline"><h2 id="pickTitle">Choose a line</h2><span class="spacer"></span><button class="square dismiss" aria-label="Close caption chooser">:close:</button></div>
+    <p id="pickInfo"></p>
+    <label class="find">:search:<input id="filter" type="search" aria-label="Filter caption text" placeholder="Search captions" autofocus></label>
+    <div id="choices"></div>
+    <div class="pages"><span id="pickCount"></span><span class="spacer"></span><button id="pickPrev" class="square" aria-label="Previous choices">:left:</button><button id="pickNext" class="square" aria-label="Next choices">:right:</button></div>
+  </dialog>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <div class="titleline"><h2 id="helpTitle">Match the first sound</h2><span class="spacer"></span><button class="square dismiss" aria-label="Close guide" autofocus>:close:</button></div>
+    <ol>
+      <li><strong>Open subtitles.</strong> Choose or drop a UTF-8 SRT or WebVTT file. Optionally add local video or audio. Use a separate player if your browser cannot decode it.</li>
+      <li><strong>Choose point A.</strong> Click the caption in Sync points to pick a distinctive early line. Pause at the moment you hear it and press <strong>Use playhead</strong>, or type that time in seconds or hh:mm:ss.mmm.</li>
+      <li><strong>Check a late line.</strong> For a constant delay use Shift only. For gradual drift, choose Fix drift and repeat with B. All times, including ends, scale along the same line. This won't repair missing scenes.</li>
+      <li><strong>Compare and save.</strong> Switch Original / Synced, click a cue to seek or drag the timing map. Save creates a separate file in the same format. Your media is never modified.</li>
+    </ol>
+    <p><strong>Demo:</strong> nine lighthouse flashes on a silent clock. Point A matches the first flash at 2 seconds, B the last at 28 seconds. Toggle Original to see the increasing error.</p>
+    <p><strong>Keys:</strong> Space plays or pauses. Left and right step 0.1 s, or 1 s with Shift, outside controls. Reset clears timing edits. Opening new captions replaces the current edit. Save before closing this tab.</p>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Replace timing changes?</h2>
+    <p id="confirmBody"></p>
+    <div class="confirmation"><button id="cancel" class="secondary" autofocus>Cancel</button><button id="accept" class="primary">Continue</button></div>
+  </dialog>
+  <div id="drop" hidden>Drop subtitles or media</div>
+  <div id="toast" role="status" hidden></div>
+  <script>/* CODE */</script>
+</body>
+</html>

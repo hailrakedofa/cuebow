@@ -174,8 +174,8 @@ export function serialize(track, result, allowTrim = false) {
 
 // Preview is text-only. Never parse subtitle payloads as HTML.
 export function previewText(body) {
-  return body.replace(/<(?:\/?(?:b|i|u|v|lang|ruby|rt|c|font)(?:\.[^ >]+)*(?: [^>]*)?|\d[\d:.]*)>/gi, '')
-    .replace(/\{\\[^}]*\}/g, '')
+  return body.replace(/<(?:\/?(?:b|i|u|v|lang|ruby|rt|c|font)(?:[ .][^<>]*)?|\d[\d:.]*)>/gi, '')
+    .replace(/\{\\[^{}]*\}/g, '')
     .replace(/&(amp|lt|gt|quot|nbsp|#39);/g, (_, k) => ({amp:'&',lt:'<',gt:'>',quot:'"',nbsp:' ','#39':"'"})[k]);
 }
 
