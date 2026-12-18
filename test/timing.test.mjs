@@ -147,7 +147,39 @@ test('multiple inline WebVTT timestamps move along with the cue', () => {
   assert.match(output,/A<00:04.000>B<00:05.000>C\n<00:00:06.000>D/);
   assert.equal(parseTrack(output).cues[0].tags.length,3);
   assert.throws(()=>parseTrack(v.replace('02.500','02.000')),/Inline/);
-  assert.throws(()=>retime(track,pin(2300,0)),/Inline/);
+});
+
+test('clipping a WebVTT cue only drops expired inline timestamps', () => {
+  const s = '\uFEFFWEBVTT\r\n\r\nNOTE Keep note\r\n\r\nintro\r\n00:01.000 --> 00:05.000 align:start\r\n' +
+    '<v A>A<00:01.200>B\r\n<00:01.750>\r\n<00:02.000>C<00:03.001>D</v>\r\n';
+  const track = decoded(s);
+  const change = retime(track, pin(2000,0));
+  assert.equal(change.cropped,1);
+  assert.equal(change.removed,0);
+  assert.equal(change.inlineTrimmed,3);
+  assert.deepEqual(change.cues[0].tags,[null,null,null,1001]);
+  assert.throws(()=>serialize(track, change),/Confirm/);
+  const out = serialize(track,change,true);
+  assert.equal(out, '\uFEFFWEBVTT\r\n\r\nNOTE Keep note\r\n\r\nintro\r\n00:00.000 --> 00:03.000 align:start\r\n<v A>AB\r\nC<00:01.001>D</v>\r\n');
+  assert.deepEqual(parseTrack(out).cues.flatMap(c=>c.tags.map(t=>t.at)),[1001]);
+  assert.equal(serialize(track,retime(track,zero)),s);
+});
+
+test('an expired marker-only cue is omitted rather than writing a blank cue', () => {
+  const s = 'WEBVTT\n\n00:01.000 --> 00:05.000\n<00:01.250>\n\n00:06.000 --> 00:07.000\nHi!\n';
+  const track = parseTrack(s);
+  const change = retime(track,pin(2000,0));
+  assert.equal(change.removed,1);
+  assert.equal(change.cropped,0);
+  assert.equal(change.inlineTrimmed,0);
+  assert.throws(()=>serialize(track,change),/Confirm/);
+  assert.equal(serialize(track,change,true), 'WEBVTT\n\n00:04.000 --> 00:05.000\nHi!\n');
+  assert.equal(parseTrack(serialize(track,change,true)).cues.length,1);
+});
+
+test('positive word timing collisions still fail instead of silently deleting timing data', () => {
+  const v = 'WEBVTT\n\n00:01.000 --> 00:05.000\nA<00:02.000>B<00:02.001>C';
+  assert.throws(()=>retime(parseTrack(v),zero,pin(4000,1000)),/Inline timestamps/);
 });
 test('out-of-order SRT and overlapping captions retain original file order on export', () => {
   const s = tiny.replace('01,000','01,005') + '\n\n' + tiny;
