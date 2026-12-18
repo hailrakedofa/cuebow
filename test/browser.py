@@ -262,6 +262,53 @@ def run(browser, tmp):
     else:
         print("No ffmpeg: skipped optional WebM playback.")
 
+    # A WebVTT cue survives a negative offset, but some karaoke markers do not.
+    karaoke = (
+        "\ufeffWEBVTT\r\n\r\nNOTE Local timing sample\r\n\r\nintro\r\n"
+        "00:01.000 --> 00:05.000 align:start\r\n"
+        "<v Keeper>First<00:01.200> words\r\n<00:01.750>\r\n"
+        "<00:02.000>stay<00:03.000> visible<00:04.000> here.</v>\r\n\r\n"
+        "anchor\r\n00:03.000 --> 00:06.000\r\nCalibration anchor.\r\n"
+    )
+    open_file(fixture("Karaoke.vtt", karaoke))
+    page.wait_for_function("() => document.querySelector('#name').textContent === 'Karaoke.vtt'")
+    click("#shift")
+    click("#chooseA")
+    el("#filter").fill("Calibration anchor")
+    click("#choices button")
+    el("#targetA").fill("1")
+    el("#targetA").press("Enter")
+    check(el("#download").is_enabled(), "karaoke cue with expired markers can still be saved")
+    check("3 word markers removed" in txt("#alert"), "expired word markers disclosed in preview")
+    click("#download")
+    check("3 word markers removed" in txt("#confirmBody"), "export confirmation discloses marker removal")
+    click("#cancel")
+    check(el("#confirm").is_hidden() and el("#download").is_enabled(), "cancel leaves the correction available")
+    trimmed_vtt = export("Karaoke.synced.vtt", confirm=True).decode()
+    expected_vtt = (
+        "\ufeffWEBVTT\r\n\r\nNOTE Local timing sample\r\n\r\nintro\r\n"
+        "00:00.000 --> 00:03.000 align:start\r\n"
+        "<v Keeper>First words\r\nstay<00:01.000> visible<00:02.000> here.</v>\r\n\r\n"
+        "anchor\r\n00:01.000 --> 00:04.000\r\nCalibration anchor.\r\n"
+    )
+    check(trimmed_vtt == expected_vtt, "export preserves text, cue settings, NOTE, BOM and CRLF")
+    native = page.evaluate(r"""content => new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        const track = document.createElement('track');
+        const url = URL.createObjectURL(new Blob([content], {type:'text/vtt'}));
+        function done(cb, result) { URL.revokeObjectURL(url); video.remove(); cb(result); }
+        track.onload = () => done(resolve, Array.from(track.track.cues,
+          c => [c.id, c.startTime, c.endTime, c.getCueAsHTML().textContent.replace(/\s+/g,' ')]));
+        track.onerror = () => done(reject, new Error('Native WebVTT track failed to load'));
+        track.src = url;
+        video.hidden = true;
+        video.append(track);
+        document.body.append(video);
+        track.track.mode = 'hidden';
+    })""", trimmed_vtt)
+    check(native == [["intro", 0, 3, "First words stay visible here."],
+                     ["anchor", 1, 4, "Calibration anchor."]], "native Chromium WebVTT parser keeps both cues and all words")
+
     page.evaluate("""() => {
       const input = new DataTransfer();
       input.items.add(new File(['1\\n00:00:01,000 --> 00:00:02,000\\nOne line only'], 'Drop.srt', {type:'text/plain'}));

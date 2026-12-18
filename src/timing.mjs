@@ -124,30 +124,42 @@ export function calibrate(first, last) {
 
 export function retime(track, first, last) {
   const { map, rate } = calibrate(first, last);
-  let cropped = 0, removed = 0, max = 0;
+  let cropped = 0, removed = 0, inlineTrimmed = 0, max = 0;
   const cues = track.cues.map(c => {
     const rawStart = map(c.start), end = map(c.end);
     if (end > MAX_TIME) throw new Error('Adjusted captions exceed 9,999 hours. Check your times.');
     if (end <= 0) { removed++; return null; }
     const start = Math.max(rawStart, 0);
-    if (start < 1 && rawStart < 0) cropped++;
     if (end <= start) throw new Error('Cue ' + (c.index + 1) + ' is too short after rounding. Check point B.');
-    let previous = start;
+    let previous = start, expired = 0;
     const tags = c.tags.map(t => {
       const at = map(t.at);
+      // A WebVTT timestamp must be strictly inside its cue. At the trimmed
+      // start, its associated words are already due: drop only the marker.
+      if (rawStart < 0 && at <= 0) {
+        expired++;
+        return null;
+      }
       if (at <= previous || at >= end) throw new Error('Inline timestamps in cue ' + (c.index + 1) + ' would be invalid. Adjust your points.');
       previous = at;
       return at;
     });
+    // A cue made solely of expired timing tags has no payload left to export.
+    if (expired && expired === c.tags.length && !c.body.replace(vttTag, '').trim()) {
+      removed++;
+      return null;
+    }
+    if (rawStart < 0) cropped++;
+    inlineTrimmed += expired;
     max = Math.max(max, end);
     return { start, end, index: c.index, tags };
   });
-  if (removed === track.cues.length) throw new Error('All cues would fall before zero. Check your times.');
-  return { rate, map, cues, cropped, removed, max };
+  if (removed === track.cues.length) throw new Error('All cues would fall before zero or lose their payload. Check your times.');
+  return { rate, map, cues, cropped, removed, inlineTrimmed, max };
 }
 
 export function serialize(track, result, allowTrim = false) {
-  if (!allowTrim && (result.removed || result.cropped)) throw new Error('Confirm trimming at zero first.');
+  if (!allowTrim && (result.removed || result.cropped || result.inlineTrimmed)) throw new Error('Confirm trimming at zero first.');
   const lines = track.lines.slice();
   const vtt = track.format === 'vtt';
   function formatted(t, original) {
@@ -163,10 +175,17 @@ export function serialize(track, result, allowTrim = false) {
     if (change.start !== cue.start || change.end !== cue.end) {
       lines[cue.line] = cue.indent + formatted(change.start, cue.l) + cue.arrow + formatted(change.end, cue.r) + cue.suffix;
     }
+    let trimmedTagLines;
     for (let j = cue.tags.length - 1; j >= 0; j--) {
       const t = cue.tags[j];
       const s = lines[t.line];
-      lines[t.line] = s.slice(0, t.column) + '<' + stamp(change.tags[j], t.short) + '>' + s.slice(t.column + t.length);
+      const at = change.tags[j];
+      if (at === null) (trimmedTagLines ??= new Set()).add(t.line);
+      lines[t.line] = s.slice(0, t.column) + (at === null ? '' : '<' + stamp(at, t.short) + '>') + s.slice(t.column + t.length);
+    }
+    // A new blank line within a WebVTT payload would terminate the cue.
+    if (trimmedTagLines) for (const line of trimmedTagLines) {
+      if (!lines[line].trim()) lines[line] = null;
     }
   }
   return (track.bom ? '\uFEFF' : '') + lines.filter(line => line !== null).join(track.newline);

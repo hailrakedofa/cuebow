@@ -374,6 +374,7 @@ function trimReport() {
   const notes = [];
   if (result.removed) notes.push(count(result.removed,'cue') + ' omitted entirely');
   if (result.cropped) notes.push(count(result.cropped,'cue') + ' trimmed to 00:00');
+  if (result.inlineTrimmed) notes.push(count(result.inlineTrimmed,'word marker') + ' removed; caption text kept');
   return notes.join('; ');
 }
 function warnings() {

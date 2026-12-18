@@ -37,7 +37,7 @@ One point shifts the whole track. Two fit a straight line:
 adjusted(t) = videoA + (t - subtitleA) × (videoB - videoA) / (subtitleB - subtitleA)
 ```
 
-Cue starts, ends and recognized inline WebVTT timestamps use the same transform, rounded to the nearest millisecond. The correction continues outside the chosen interval. A subtitle beginning before zero is shortened; one ending at or before zero is omitted. Cuebow asks before exporting either change. Cues after the recording's end are preserved.
+Cue starts, ends and recognized inline WebVTT timestamps use the same transform, rounded to the nearest millisecond. The correction continues outside the chosen interval. A subtitle beginning before zero is shortened; one ending at or before zero is omitted. For a surviving WebVTT cue, word-timing markers at or before the new start are removed so the file stays valid; the caption words are kept. Cuebow reports and asks before exporting these changes. Cues after the recording's end are preserved.
 
 **Know the limits.** This is a manual timing tool, not speech recognition. It cannot fix different cuts, missing scenes or sudden ad breaks with a single pair of points. Preview is plain text, not a full subtitle renderer. Export retains cue identifiers, text, tags and timing settings; it does not renumber surviving cues. Start with UTF-8, blank-line-separated subtitle blocks, up to 5 MiB and 50,000 cues. Segmented WebVTT with `X-TIMESTAMP-MAP` is unsupported. Browser playback depends on the local codecs available.
 
